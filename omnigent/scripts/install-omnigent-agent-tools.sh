@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PREK_VERSION="v0.5.12"
+PREK_VERSION="v0.6.0"
 
 ARCH_RAW=$(uname -m)
 case "$ARCH_RAW" in
