@@ -51,7 +51,7 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "eamodio.gitlens@2026.11.260409",
+        "eamodio.gitlens@2026.12.50408",
         "github.copilot@1.388.0"
       ]
     }
