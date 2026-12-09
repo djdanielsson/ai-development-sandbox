@@ -1,4 +1,4 @@
-FROM ghcr.io/omnigent-ai/omnigent-server:latest@sha256:c5d7fad37e08c5b65d4fce1433e13a982e55354f8742dff2c2368a9acee5b076
+FROM ghcr.io/omnigent-ai/omnigent-server:latest@sha256:708111db4aa56e542b69d553b3c9b8cc53c0482069e7c0ea7242c4e967bb75f5
 
 USER root
 
