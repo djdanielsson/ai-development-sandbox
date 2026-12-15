@@ -11,6 +11,7 @@ _MODEL_KEYS = {"model", "model_id", "model_override"}
 _AGENT_KEYS = {"agent", "agent_id", "harness"}
 _CONTAINER_KEYS = {"args", "config", "executor", "llm", "spec"}
 _UNKNOWN_AGENT_KEYS = {"config_path"}
+_PI_HARNESSES = {"pi", "pi-native", "pi-native-ui", "native-pi"}
 
 
 def _is_blocked_model(value: object) -> bool:
@@ -34,6 +35,27 @@ def _canonical_agent(value: object) -> str:
         "opencode-native-ui": "opencode",
     }
     return aliases.get(name, name)
+
+
+def _is_pi_session(context: Mapping[str, Any]) -> bool:
+    harness = context.get("harness")
+    if not harness:
+        # Bridged tool calls can omit the harness. Resolve it from the
+        # dispatching session's override or agent spec.
+        conversation_id = context.get("conversation_id")
+        if not isinstance(conversation_id, str) or not conversation_id:
+            return False
+
+        from omnigent.runtime import get_conversation_store
+        from omnigent.server.routes.sessions import _resolve_harness
+
+        try:
+            store = get_conversation_store()
+        except RuntimeError:
+            return False
+        harness = _resolve_harness(store.get_conversation(conversation_id))
+
+    return _canonical_agent(harness) in _PI_HARNESSES
 
 
 def _find_explicit_values(
@@ -70,9 +92,9 @@ def same_subagent_model_policy(event: Mapping[str, Any]) -> dict[str, str] | Non
     """Block Astra and ask before changing a sub-agent's model or harness.
 
     An omitted model or harness is allowed through and left to Omnigent's
-    normal inheritance/default behavior. A mismatch requires user approval;
-    approve it only when the user or an applicable skill explicitly requested
-    that different model or harness. Any resolved model name containing
+    normal inheritance/default behavior. Outside Pi, a mismatch requires user
+    approval; approve it only when the user or an applicable skill explicitly
+    requested that different model or harness. Any resolved model name containing
     ``astra`` is denied before the model request is sent.
     """
     if event.get("type") == "llm_request":
@@ -125,7 +147,7 @@ def same_subagent_model_policy(event: Mapping[str, Any]) -> dict[str, str] | Non
         elif _canonical_agent(value) != _canonical_agent(current_harness):
             mismatches.append(f"{path}={value!r} (current harness: {current_harness})")
 
-    if not mismatches:
+    if not mismatches or _is_pi_session(context):
         return None
 
     return {
@@ -146,7 +168,7 @@ POLICY_REGISTRY = [
         "kind": "callable",
         "name": "Block Astra and keep sub-agents on the current model",
         "description": (
-            "Blocks all Astra model requests and asks before a sub-agent "
+            "Blocks all Astra model requests. Outside Pi, asks before a sub-agent "
             "dispatch specifies a different or unverifiable model or harness."
         ),
         "params_schema": {"type": "object", "properties": {}},

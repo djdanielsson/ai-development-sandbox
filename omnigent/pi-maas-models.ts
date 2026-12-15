@@ -12,7 +12,10 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const BASE_URL = "https://models.corp.redhat.com/oai/v1";
 const RHAI_BASE_URL = "https://maas.apps.ocp.cloud.rhai-tmm.dev/v1";
-const FALLBACK_MODEL_ID = "deepseek-4-1-flash";
+const FALLBACK_MODEL_IDS = [
+  "muse-spark-open-816b-a42b-nvfp4",
+  "deepseek-4-1-flash",
+];
 const RHAI_FALLBACK_MODEL_IDS = [
   "publishers/prelude-maas/models/gemma4",
   "publishers/prelude-maas/models/glm-53-flash",
@@ -307,8 +310,10 @@ export default async function (pi: ExtensionAPI) {
     rhaiApiKey ? discoverModels(RHAI_BASE_URL, rhaiApiKey, "OpenShift AI MaaS", RHAI_DISCOVERY_ATTEMPTS) : [],
   ]);
 
-  if (!models.some((model) => model.id === FALLBACK_MODEL_ID)) {
-    models.push({ id: FALLBACK_MODEL_ID });
+  for (const id of FALLBACK_MODEL_IDS) {
+    if (!models.some((model) => model.id === id)) {
+      models.push({ id });
+    }
   }
 
   pi.registerProvider("maas", {

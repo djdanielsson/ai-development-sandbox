@@ -63,13 +63,14 @@ RUN npm install --global --ignore-scripts @earendil-works/pi-coding-agent && \
 COPY pi-maas-models.ts /root/.pi/agent/extensions/maas-models.ts
 COPY pi-settings.json /root/.pi/agent/settings.json
 
-# Install the latest OpenCode 2 CLI and set the OpenCode Zen default model.
+# Omnigent 0.25.0's native OpenCode integration supports >=2.0.18,<2.1.0.
 RUN curl -fsSL https://opencode.ai/v2/install -o /tmp/install-opencode.sh && \
-    bash /tmp/install-opencode.sh --no-modify-path && \
+    bash /tmp/install-opencode.sh --version 2.0.32 --no-modify-path && \
     rm /tmp/install-opencode.sh && \
     opencode_version="$(opencode --version)" && \
     echo "$opencode_version" && \
-    printf '%s\n' "$opencode_version" | grep -Eq '^(opencode )?v?2\.[0-9]+\.[0-9]+$'
+    printf '%s\n' "$opencode_version" | grep -Eq '^(opencode )?v?2\.0\.32$' && \
+    mv /root/.opencode/bin/opencode /root/.opencode/bin/opencode-real
 COPY opencode-config.json /root/.config/opencode/opencode.json
 
 # Install Cursor Agent CLI; authentication is supplied at runtime.
@@ -91,3 +92,6 @@ RUN system_python_site="$(/usr/local/bin/python3 -c 'import sysconfig; print(sys
 COPY certs/redhat-internal-root-ca.crt /usr/local/share/ca-certificates/redhat-internal-root-ca.crt
 RUN update-ca-certificates
 ENV NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/redhat-internal-root-ca.crt
+
+# OpenCode needs writable runtime data even when sandbox credentials are mounted read-only.
+COPY --chmod=0755 scripts/opencode-launch.sh /root/.opencode/bin/opencode

@@ -14,7 +14,7 @@ done
 
 cleanup_secrets() {
   unset BW_SESSION CURSOR_API_KEY MAAS_API_KEY AI_GITHUB_TOKEN AI_GIT_NAME AI_GIT_EMAIL
-  unset RHAI_MAAS_API_KEY
+  unset RHAI_MAAS_API_KEY OPENCODE_GO_API_KEY
   unset AI_SSH_KEY_B64 AI_GPG_KEY_B64
 }
 trap cleanup_secrets EXIT HUP INT TERM
@@ -34,6 +34,10 @@ bw sync >/dev/null
 echo "Fetching runner credentials from Vaultwarden..."
 CURSOR_API_KEY=$(bw get password "Cursor API")
 MAAS_API_KEY=$(bw get password "maas")
+if ! OPENCODE_GO_API_KEY=$(bw get password "opencode go") || [ -z "$OPENCODE_GO_API_KEY" ]; then
+  echo "OpenCode Go key unavailable from Vaultwarden; keeping any saved OpenCode credentials." >&2
+  OPENCODE_GO_API_KEY=
+fi
 if ! RHAI_MAAS_API_KEY=$(bw get password "rh-ai.apps.ocp.cloud.rhai-tmm.dev") || [ -z "$RHAI_MAAS_API_KEY" ]; then
   echo "OpenShift AI MaaS key unavailable from Vaultwarden; continuing with the existing Pi provider." >&2
   RHAI_MAAS_API_KEY=
@@ -138,10 +142,16 @@ else
   echo "Building the local Omnigent image..."
   PODMAN_SOCKET="$PODMAN_SOCKET" podman compose build omnigent
 fi
+PODMAN_SOCKET="$PODMAN_SOCKET" podman compose up -d
+
+if [ -n "$OPENCODE_GO_API_KEY" ]; then
+  printf '%s\n' "$OPENCODE_GO_API_KEY" |
+    podman exec -i omnigent-host python3 -c "$(cat scripts/write-opencode-go-auth.py)"
+  unset OPENCODE_GO_API_KEY
+fi
 if [ -f ../.smolvm-bridge/profile.json ]; then
   sh scripts/omnigent-smolvm-bridge.sh start
 fi
-PODMAN_SOCKET="$PODMAN_SOCKET" podman compose up -d
 
 # Keep secret values off the long-lived runner's container environment/config.
 # Send them over stdin into a tmpfs inside omnigent-server instead.

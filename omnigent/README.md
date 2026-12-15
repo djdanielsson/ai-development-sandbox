@@ -125,8 +125,9 @@ image. Codex defaults to `gpt-6-luna` with `xhigh` reasoning, configured in
 The runner image installs Pi with a Red Hat MaaS provider configured for
 `https://models.corp.redhat.com/oai/v1/chat/completions`. Pi queries the
 provider's `/models` endpoint at startup and lists the returned models. Pi
-defaults to `deepseek-4-1-flash`, which remains available if model discovery is
-unavailable. The Omnigent launcher fetches the `maas` password from Vaultwarden
+defaults to `muse-spark-open-816b-a42b-nvfp4`. Both Muse Spark and
+`deepseek-4-1-flash` remain selectable if model discovery is unavailable.
+The Omnigent launcher fetches the `maas` password from Vaultwarden
 and passes it to new project sandboxes as `MAAS_API_KEY`. The runner image trusts
 the verified Red Hat internal root CA so Pi can validate the MaaS TLS chain.
 Before building, provision that CA locally at
@@ -146,12 +147,12 @@ New project sandboxes pick up the provider after rebuilding and relaunching the
 stack. Restart the smolvm bridge first if it is already running so newly
 created VMs get the new gateway socket.
 
-The runner image also installs OpenCode CLI, with OpenCode Zen's Muse Spark
-1.3 Contributor Free (`opencode/muse-spark-1.3-contributor-free`) as its
-default. To authenticate without installing OpenCode on the Mac, run
-`podman exec -it omnigent-host opencode auth login --provider opencode` and
-follow the prompt. Credentials are stored in a persistent Podman volume and
-mounted read-only into project sandboxes.
+The runner image pins OpenCode CLI to 2.0.32 for compatibility with Omnigent's
+native integration and defaults to DeepSeek V4.1 Flash
+(`opencode-go/deepseek-v4.1-flash`). The launcher reads the API key from the
+password field of the `opencode go` Vaultwarden item and imports it into
+OpenCode's persistent auth volume. Managed Podman sandboxes mount the volume
+read-only, and the smolvm bridge stages the auth file for new microVMs.
 
 Telemetry is disabled in the local image: Omnigent analytics and OpenTelemetry
 are off, Codex analytics and OTel export are off, and `DO_NOT_TRACK=1` is set
@@ -195,10 +196,11 @@ The regular Codex agent keeps the default from `omnigent/codex-config.toml`
 
 The Omnigent server applies `same_subagent_model` by default. It denies any
 resolved model whose name contains `astra`, including routed and sub-agent
-requests. It allows a sub-agent launch that leaves model and harness selection
-to Omnigent, and asks for approval when a launch explicitly selects a different
-or unverifiable model/harness. Approve that exception only when the user or an
-applicable skill directly requested it. The policy checks both
+requests. Pi sessions skip the sub-agent model and harness approval prompt.
+For other sessions, the policy allows a launch that leaves model and harness
+selection to Omnigent and asks for approval when a launch explicitly selects
+a different or unverifiable model or harness. Approve that exception only when
+the user or an applicable skill directly requested it. The policy checks both
 `sys_session_send` and `sys_session_create` calls.
 
 The policy handler is bundled into the local server image, and its default
