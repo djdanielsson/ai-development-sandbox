@@ -12,7 +12,7 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 
 # --- Pinned versions (update workflows patch these lines) ---
-OHMYZSH_COMMIT="f8277e5043302a15094bedffcaca48e497fbcbac"
+OHMYZSH_COMMIT="0893db3e715cd36b26095739aa6ea546d6cf77fc"
 PREK_VERSION="v0.5.3"
 KUBECTL_VERSION="v1.37.3"
 HELM_VERSION="v4.3.2"
