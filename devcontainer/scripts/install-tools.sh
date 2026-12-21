@@ -14,14 +14,14 @@ set -euo pipefail
 # --- Pinned versions (update workflows patch these lines) ---
 OHMYZSH_COMMIT="f8277e5043302a15094bedffcaca48e497fbcbac"
 PREK_VERSION="v0.5.3"
-KUBECTL_VERSION="v1.37.3"
-HELM_VERSION="v4.3.2"
-TERRAFORM_VERSION="v1.17.2"
-ARGOCD_VERSION="v3.6.3"
+KUBECTL_VERSION="v1.38.0"
+HELM_VERSION="v4.3.3"
+TERRAFORM_VERSION="v1.17.3"
+ARGOCD_VERSION="v3.6.7"
 KUSTOMIZE_VERSION="v5.8.3"
 OC_VERSION="latest"
 VIRTCTL_VERSION="v1.10.0"
-TKN_VERSION="v0.47.0"
+TKN_VERSION="v0.47.1"
 
 # --- Architecture detection ---
 ARCH_RAW=$(uname -m)
