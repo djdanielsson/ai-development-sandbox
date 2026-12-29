@@ -10,6 +10,7 @@ case "$ARCH_RAW" in
     ARCH_OC=x86_64
     ARCH_TKN=x86_64
     ARCH_EZA=x86_64
+    ARCH_ZOXIDE=x86_64
     NODE_ARCH=x64
     ;;
   aarch64)
@@ -17,6 +18,7 @@ case "$ARCH_RAW" in
     ARCH_OC=aarch64
     ARCH_TKN=aarch64
     ARCH_EZA=aarch64
+    ARCH_ZOXIDE=aarch64
     NODE_ARCH=arm64
     ;;
   *)
@@ -102,8 +104,14 @@ curl -fsSL "https://github.com/junegunn/fzf/releases/download/v${FZF_VERSION}/fz
   | tar -xz -C /usr/local/bin fzf
 
 echo '==> Installing latest zoxide'
-curl -fsSL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | sh
-install -m 0755 /root/.local/bin/zoxide /usr/local/bin/zoxide
+ZOXIDE_RELEASE=$(curl -fsSL https://api.github.com/repos/ajeetdsouza/zoxide/releases/latest)
+ZOXIDE_VERSION=$(jq -r .tag_name <<< "$ZOXIDE_RELEASE")
+ZOXIDE_VERSION=${ZOXIDE_VERSION#v}
+mkdir -p /tmp/zoxide
+curl -fsSL "https://github.com/ajeetdsouza/zoxide/releases/download/v${ZOXIDE_VERSION}/zoxide-${ZOXIDE_VERSION}-${ARCH_ZOXIDE}-unknown-linux-musl.tar.gz" \
+  | tar -xz -C /tmp/zoxide zoxide
+install -m 0755 /tmp/zoxide/zoxide /usr/local/bin/zoxide
+rm -rf /tmp/zoxide
 
 echo '==> Installing latest Node.js and bundled npm'
 NODE_VERSION=$(curl -fsSL https://nodejs.org/dist/index.json | jq -r '.[0].version')
